@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <title>Escaleras y serpientes</title>
+    <style>
+     html, body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; /* Evita que aparezcan barras de scroll */
+        }
+
+        body {
+            display: flex;
+            flex-direction: row-reverse; /* Ponemos los controles a la derecha */
+            font-family: 'Comic Sans MS', cursive;
+            background-color: #f0f8ff;
+        }
+
+        /* Panel de controles: ancho fijo */
+        #controles {
+            width: 300px;
+            height: 100vh;
+            background: white;
+            border-left: 4px solid #ff4500;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        /* TABLA EXTENDIDA: Ocupa todo el ancho y alto restante */
+        #tabla {
+            flex-grow: 1; /* Esto hace que se extienda al máximo */
+            height: 100vh;
+            border-collapse: collapse;
+            table-layout: fixed; /* Fuerza a que todas las celdas midan lo mismo */
+            background-color: white;
+        }
+
+        td {
+            border: 1px solid #333;
+            text-align: center;
+            vertical-align: middle;
+            font-weight: bold;
+            font-size: 1.2rem;
+            position: relative;
+        }
+
+        /* Colores del tablero */
+        tr:nth-child(even) td:nth-child(odd),
+        tr:nth-child(odd) td:nth-child(even) {
+            background-color: #e0f7fa;
+        }
+
+        /* Estilo de botones */
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #ff4500, #ff7a18);
+            color: white;
+            border: none;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #c73700;
+            font-family: 'Comic Sans MS', cursive;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #c73700;
+        }
+
+        #resultadoDelDado { font-size: 4rem; margin: 20px 0; }
+        #turnoJugador { font-weight: bold; font-size: 1.1rem; color: #333; margin: 10px 0; }
+    </style>
+
+</head>
+
+<body>
+    <div id="controles">
+        <button id="dado" onclick="lanzamientoDeDado()">Lanzar dados</button>
+        <div style="margin-top: 10px;">
+            <label for="numObstaculos">Obstáculos:</label>
+            <input type="number" id="numObstaculos" value="5" min="1" max="10" style="width: 40px;">
+            <button onclick="iniciarJuego()">Generar Tablero</button>
+        </div>
+        <p id="turnoJugador">Es el turno del jugador 1</p>
+        <div id="resultadoDelDado"></div>
+        <button onclick="reiniciarPartida()">Reiniciar Partida</button>
+    </div>
+
+    <table id="tabla" border="1px"></table>
+
+    <table id="tabla" border="1px"></table>
+
+    <script>
+
+        //Variables globales.
+
+        let posicionJ1 = 1;
+        let posicionJ2 = 1;
+        let turnoJ1 = true;
+        let resulDado;
+        let origenes = [];
+        let destinos = [];
+        let obstaculo1 = 0;
+        let obstaculo2 = 0;
+        let distanciaObstaculo = 0;
+        let creado = false;
+        const tabla = document.getElementById("tabla");
+        const dibujosInfantiles = [
+            "🧸", "🎈", "🎨", "🍭", "🍦", "🌈", "⭐", "🚀", "🛸", "🦄",
+            "🐱", "🐶", "🦊", "🦁", "🐸", "🐥", "🐝", "🐞", "🦋", "🍄"
+        ];
+
+        //Creacion del tablero.
+        for (let i = 0; i < 10; i++) {
+            let fila = document.createElement("tr");
+            let inicio = 100 - i * 10;
+
+            for (let j = 0; j < 10; j++) {
+                let celda = document.createElement("td");
+                const dibujo = dibujosInfantiles[Math.floor(Math.random() * dibujosInfantiles.length)];
+
+                let numeCasilla;
+
+                if (i % 2 === 0) {
+                    numeCasilla = inicio - j;
+                } else {
+                    numeCasilla = inicio - 9 + j;
+                }
+
+                celda.innerHTML = numeCasilla + " " + dibujo;
+                celda.id = "casilla-" + numeCasilla;
+                fila.appendChild(celda);
+            }
+            tabla.appendChild(fila);
+        }
+
+        //Lanzador de dados.
+        function lanzarDado() {
+            if (creado === false) {
+                alert("Primero tienes que crear un tablero!!")
+                return;
+            }
+            resulDado = Math.floor(Math.random() * 6) + 1;
+            return resulDado;
+        }
+
+        //Mostrar los dados por pantalla.
+        function mostrarCaraDado(numero) {
+            let contenedor = document.getElementById("resultadoDelDado");
+            let cara = "";
+
+            if (numero === 1) {
+                cara = "⚀";
+            } else if (numero === 2) {
+                cara = "⚁";
+            } else if (numero === 3) {
+                cara = "⚂";
+            } else if (numero === 4) {
+                cara = "⚃";
+            } else if (numero === 5) {
+                cara = "⚄";
+            } else if (numero === 6) {
+                cara = "⚅";
+            }
+
+            contenedor.innerHTML = cara;
+        }
+
+        //Posiciona las fichas en el tablero.
+        function dibujarFichas() {
+            for (let i = 1; i <= 100; i++) {
+                let casilla = document.getElementById("casilla-" + i);
+                casilla.innerHTML = casilla.innerHTML.replace("🔴", "").replace("🔵", "");
+            }
+            document.getElementById("casilla-" + posicionJ1).innerHTML += "🔴";
+            document.getElementById("casilla-" + posicionJ2).innerHTML += "🔵";
+        }
+
+        //Cambia el jugador actual.
+        function turnoJugador() {
+            if (turnoJ1 === true) {
+                turnoJ1 = false;
+                document.getElementById("turnoJugador").innerHTML = "Es el turno del jugador 2";
+            } else {
+                turnoJ1 = true;
+                document.getElementById("turnoJugador").innerHTML = "Es el turno del jugador 1";
+            }
+        }
+
+        //Modifica la posicion del jugador.
+        function modificarPosicion(valorDado) {
+            if (turnoJ1 === true) {
+                if (posicionJ1 + valorDado <= 100) {
+                    posicionJ1 += valorDado;
+
+                    let indice = origenes.indexOf(posicionJ1);
+                    if (indice !== -1) {
+                        posicionJ1 = destinos[indice];
+                    }
+                }
+            } else {
+                if (posicionJ2 + valorDado <= 100) {
+                    posicionJ2 += valorDado;
+
+                    let indice = origenes.indexOf(posicionJ2);
+                    if (indice !== -1) {
+                        posicionJ2 = destinos[indice];
+                    }
+                }
+            }
+        }
+
+        //Ganar la partida.
+        function ganar() {
+            if (posicionJ1 === 100) {
+                alert("Ha ganado el jugador 1");
+            } else if (posicionJ2 === 100) {
+                alert("Ha ganado el jugador 2");
+            }
+        }
+
+        //Reinicia todo para volver a empezar.
+        function iniciarJuego() {
+            creado = true;
+            origenes = [];
+            destinos = [];
+
+            const cantidad = document.getElementById("numObstaculos").value;
+
+            for (let i = 1; i <= 100; i++) {
+                let c = document.getElementById("casilla-" + i);
+                c.innerHTML = c.innerHTML.split("🪜")[0].split("🐍")[0];
+            }
+
+            for (let i = 0; i < cantidad; i++) {
+                let origen, destino, distancia;
+
+                do {
+                    origen = Math.floor(Math.random() * 98) + 2;
+
+                    distancia = Math.floor(Math.random() * 41) - 20;
+                    destino = origen + distancia;
+
+                } while (distancia === 0 || destino < 2 || destino > 99);
+
+                origenes.push(origen);
+                destinos.push(destino);
+
+                let simbolo = "";
+
+                if (destino > origen) {
+                    simbolo = "🪜";
+                } else {
+                    simbolo = "🐍";
+                }
+
+                let casillaConTrampa = document.getElementById("casilla-" + origen);
+                casillaConTrampa.innerHTML = origen + " " + simbolo + "➔" + destino;
+            }
+
+        }
+
+        //Ejecuta todas las funciones necesarias para que se mueva todo cuando se lanzan los dados.
+        function lanzamientoDeDado() {
+            let resultado = lanzarDado();
+            mostrarCaraDado(resultado);
+            modificarPosicion(resultado);
+            dibujarFichas();
+            ganar();
+            turnoJugador();
+        }
+
+        dibujarFichas();
+
+        //Reinicia todo el tablero para emepezar de nuevo.
+        function reiniciarPartida() {
+            restaurarTablero();
+            posicionJ1 = 1;
+            posicionJ2 = 1;
+            turnoJ1 = true;
+
+            origenes = [];
+            destinos = [];
+
+            document.getElementById("turnoJugador").innerHTML = "Es el turno del jugador 1";
+            document.getElementById("resultadoDelDado").innerHTML = "";
+
+            for (let i = 1; i <= 100; i++) {
+                let c = document.getElementById("casilla-" + i);
+                c.innerHTML = c.innerHTML.split("🪜")[0].split("🐍")[0];
+            }
+
+            dibujarFichas();
+
+        }
+
+        //Reinicio del tablero.
+        function restaurarTablero() {
+            for (let i = 1; i <= 100; i++) {
+                let casilla = document.getElementById("casilla-" + i);
+                const dibujo = dibujosInfantiles[Math.floor(Math.random() * dibujosInfantiles.length)];
+                casilla.innerHTML = i + " " + dibujo;
+            }
+        }
+
+    </script>
+</body>
+
+</html>
